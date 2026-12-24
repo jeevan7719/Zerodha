@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { VerticalGraph } from "./VerticalGraph";
 import { holdings } from "../data/data";
+import { API_URL } from "../config";
 
 const Holdings = () => {
   const [allHoldings, setAllHoldings] = useState([]);
@@ -9,7 +10,7 @@ const Holdings = () => {
   useEffect(() => {
     let isMounted = true;
     axios
-      .get("http://localhost:3002/allHoldings", { withCredentials: true })
+      .get(`${API_URL}/allHoldings`, { withCredentials: true })
       .then((res) => {
         if (isMounted && Array.isArray(res.data)) {
           setAllHoldings(res.data);

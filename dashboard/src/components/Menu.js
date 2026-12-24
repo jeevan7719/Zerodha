@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import axios from "axios";
 import { Link } from "react-router-dom";
+import { API_URL, FRONTEND_URL } from "../config";
 
 const Menu = ({ user }) => {
   const [selectedMenu, setSelectedMenu] = useState(0);
@@ -17,14 +18,14 @@ const Menu = ({ user }) => {
   const handleLogout = async () => {
     try {
       await axios.post(
-        "http://localhost:3002/logout",
+        `${API_URL}/logout`,
         {},
         { withCredentials: true }
       );
     } catch (err) {
       // Redirect to login even if logout request fails
     }
-    window.location.href = "http://localhost:3000/signup";
+    window.location.href = `${FRONTEND_URL}/signup`;
   };
 
   const displayName = user?.username || "USERID";

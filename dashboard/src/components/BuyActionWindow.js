@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import axios from "axios";
 
 import GeneralContext from "./GeneralContext";
+import { API_URL } from "../config";
 
 import "./BuyActionWindow.css";
 
@@ -16,7 +17,7 @@ const BuyActionWindow = ({ uid }) => {
     e.preventDefault();
     axios
       .post(
-        "http://localhost:3002/newOrder",
+        `${API_URL}/newOrder`,
         {
           name: uid,
           qty: Number(stockQuantity),

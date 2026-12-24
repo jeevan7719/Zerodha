@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { API_URL, FRONTEND_URL } from "../config";
 
 import Dashboard from "./Dashboard";
 import TopBar from "./TopBar";
@@ -12,7 +13,7 @@ const Home = () => {
   useEffect(() => {
     let isMounted = true;
     axios
-      .get("http://localhost:3002/me", { withCredentials: true })
+      .get(`${API_URL}/me`, { withCredentials: true })
       .then((res) => {
         if (isMounted) {
           setUser(res.data.user);
@@ -21,7 +22,7 @@ const Home = () => {
       })
       .catch((err) => {
         if (err.response?.status === 401) {
-          window.location.href = "http://localhost:3000/signup";
+          window.location.href = `${FRONTEND_URL}/signup`;
           return;
         }
         if (isMounted) {
@@ -43,7 +44,7 @@ const Home = () => {
     return (
       <div style={{ padding: "24px" }}>
         <p>{authError || "Please log in to view your dashboard."}</p>
-        <a href="http://localhost:3000/signup">Go to Login / Signup</a>
+        <a href={`${FRONTEND_URL}/signup`}>Go to Login / Signup</a>
       </div>
     );
   }

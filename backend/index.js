@@ -1,13 +1,17 @@
 const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
-const dns = require("dns");
-dns.setServers(["1.1.1.1", "8.8.8.8"]);
+
+if (!process.env.VERCEL) {
+  const dns = require("dns");
+  dns.setServers(["1.1.1.1", "8.8.8.8"]);
+}
 
 const express = require("express");
 const mongoose = require("mongoose");
 const bodyParser = require("body-parser");
 const cors = require("cors");
 const session = require("express-session");
+const MongoStore = require("connect-mongo");
 const passport = require("passport");
 
 const { HoldingsModel } = require("./model/HoldingsModel");
@@ -17,25 +21,70 @@ const { UsersModel } = require("./model/UsersModel");
 
 const PORT = process.env.PORT || 3002;
 const uri = process.env.MONGO_URL;
+const isProd =
+  process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+
+const allowedOrigins = [
+  "http://localhost:3000",
+  "http://localhost:3001",
+  process.env.FRONTEND_URL,
+  process.env.DASHBOARD_URL,
+]
+  .filter(Boolean)
+  .map((origin) => origin.replace(/\/+$/, ""));
 
 const app = express();
+app.set("trust proxy", 1);
+
+let dbConnectionPromise = null;
+async function connectDB() {
+  if (!uri) {
+    throw new Error("MONGO_URL is missing in environment variables");
+  }
+  if (mongoose.connection.readyState === 1) {
+    return mongoose.connection;
+  }
+  if (!dbConnectionPromise) {
+    dbConnectionPromise = mongoose.connect(uri).catch((err) => {
+      dbConnectionPromise = null;
+      throw err;
+    });
+  }
+  return dbConnectionPromise;
+}
 
 app.use(
   cors({
-    origin: ["http://localhost:3000", "http://localhost:3001"],
+    origin: allowedOrigins,
     credentials: true,
   })
 );
 app.use(bodyParser.json());
+
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    return next();
+  } catch (err) {
+    return res.status(500).json({ message: "Database connection failed." });
+  }
+});
 
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "dev-secret-change-me",
     resave: false,
     saveUninitialized: false,
+    store: uri
+      ? MongoStore.create({
+          mongoUrl: uri,
+          ttl: 7 * 24 * 60 * 60,
+        })
+      : undefined,
     cookie: {
       httpOnly: true,
-      sameSite: "lax",
+      sameSite: isProd ? "none" : "lax",
+      secure: isProd,
       maxAge: 7 * 24 * 60 * 60 * 1000,
     },
   })
@@ -54,6 +103,10 @@ function requireAuth(req, res, next) {
   }
   return res.status(401).json({ message: "Unauthorized. Please log in." });
 }
+
+app.get("/", (req, res) => {
+  res.json({ status: "ok", message: "Zerodha backend running" });
+});
 
 app.post("/signup", async (req, res) => {
   try {
@@ -178,20 +231,18 @@ app.post("/newOrder", requireAuth, async (req, res) => {
   }
 });
 
-if (!uri) {
-  console.error("MONGO_URL is missing in backend/.env");
-  process.exit(1);
+if (require.main === module) {
+  connectDB()
+    .then(() => {
+      console.log("DB started!");
+      app.listen(PORT, () => {
+        console.log(`App started on port ${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error("DB connection error:", err.message);
+      process.exit(1);
+    });
 }
 
-mongoose
-  .connect(uri)
-  .then(() => {
-    console.log("DB started!");
-    app.listen(PORT, () => {
-      console.log(`App started on port ${PORT}`);
-    });
-  })
-  .catch((err) => {
-    console.error("DB connection error:", err.message);
-    process.exit(1);
-  });
+module.exports = app;

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
+import { API_URL } from "../config";
 
 const Orders = () => {
   const [orders, setOrders] = useState([]);
@@ -8,7 +9,7 @@ const Orders = () => {
   useEffect(() => {
     let isMounted = true;
     axios
-      .get("http://localhost:3002/allOrders", { withCredentials: true })
+      .get(`${API_URL}/allOrders`, { withCredentials: true })
       .then((res) => {
         if (isMounted && Array.isArray(res.data)) {
           setOrders(res.data);
